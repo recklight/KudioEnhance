@@ -4,7 +4,7 @@ Notable changes to **KudioEnhance** from 1.0 on. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). What changed
 before 1.0 is under *Before 1.0* at the end.
 
-## [Unreleased]
+## [2.0.1] - 2026-12-04
 
 ### Added
 
@@ -18,6 +18,18 @@ before 1.0 is under *Before 1.0* at the end.
   the results, the models and the two paths; the rest is in
   `docs/guide.md` and `docs/guide.zh-TW.md`. The notes on what changed
   before 1.0 are at the end of this file.
+
+### Fixed
+
+- `AudioConfig.n_bins` is `n_fft // 2 + 1`, worked out from the geometry.
+  It asked `kudio.STFT`, which from kudio 5.0.1 refuses a window it does
+  not have as soon as it is built, so on a config with GTCRN's `sqrt_hann`
+  it raised. The GTCRN entry in the registry, which went around it, reads
+  it now as well.
+- The test that a telephone link reaches the mixture and not the target
+  runs at 16 kHz and checks the target too. At 8 kHz mu-law's noise fills
+  the spectrum above the 3.4 kHz edge, and kudio 4.2.0 and later do not
+  call such a mixture band-limited.
 
 ## [2.0.0] - 2026-11-16
 

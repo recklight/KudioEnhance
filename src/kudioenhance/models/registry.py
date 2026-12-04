@@ -99,9 +99,7 @@ def _unet(cfg: Config):
 
 def _gtcrn(cfg: Config):
     from kudioenhance.models.gtcrn import build_gtcrn
-    # n_fft // 2 + 1 rather than cfg.audio.n_bins, which asks kudio's STFT,
-    # and kudio has no sqrt_hann window
-    return build_gtcrn(n_bins=cfg.audio.n_fft // 2 + 1, sr=cfg.audio.sr,
+    return build_gtcrn(n_bins=cfg.audio.n_bins, sr=cfg.audio.sr,
                        units=cfg.model.units)
 
 

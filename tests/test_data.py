@@ -307,17 +307,38 @@ def test_the_mask_is_only_correct_against_what_was_actually_mixed(config):
     assert np.mean(residual(wet) ** 2) < np.mean(residual(dry) ** 2)
 
 
-def test_a_link_reaches_the_mixture_and_not_the_target(config):
+def test_a_link_reaches_the_mixture_and_not_the_target(config, tmp_path):
+    """At 16 kHz, where nothing is left above the phone band. At the
+    corpus's 8 kHz, mu-law's noise fills the spectrum above the 3.4 kHz edge
+    and kudio does not call the mixture band-limited. White noise stands in
+    for the speech, so that the target has something above 3.4 kHz to keep.
+    """
     import kudio
 
+    sr = 16000
+    rng = np.random.default_rng(5)
+    wide = tmp_path / "wide"
+    for part in ("clean", "noise"):
+        (wide / part).mkdir(parents=True)
+    for i in range(2):
+        kudio.save_wave(wide / "clean" / f"utt{i}.wav",
+                        (0.2 * rng.standard_normal(sr)).astype(np.float32), sr)
+    kudio.save_wave(wide / "noise" / "white.wav",
+                    (0.2 * rng.standard_normal(sr)).astype(np.float32), sr)
+    config.audio.sr = sr
+    config.data.clean_dir = str(wide / "clean")
+    config.data.noise_dir = str(wide / "noise")
+    config.data.mixed_dir = str(wide / "mixed")
     config.data.rt60 = [0.4]
     config.data.reverberant_target = True
     config.data.channel = "telephone"
     pair = synthesize(config, "exp1")[0]
 
     assert pair.channel == "telephone"
-    noisy, sr = kudio.file_load(pair.noisy, sr=config.audio.sr)
+    noisy, _ = kudio.file_load(pair.noisy, sr=sr)
+    target, _ = kudio.file_load(pair.target, sr=sr)
     assert kudio.audio_report(noisy, sr).band_limited
+    assert not kudio.audio_report(target, sr).band_limited
 
 
 def test_features_are_the_same_shape_against_either_target(config):

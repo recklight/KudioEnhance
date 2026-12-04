@@ -57,9 +57,7 @@ class Idle(NoiseGate):
 
 
 def _build(cfg):
-    # n_fft // 2 + 1 rather than cfg.audio.n_bins, which asks kudio, and
-    # kudio has no sqrt_hann
-    return NoiseGate(cfg.audio.n_fft // 2 + 1, cfg.model.dropout)
+    return NoiseGate(cfg.audio.n_bins, cfg.model.dropout)
 
 
 def _build_idle(cfg):

@@ -98,7 +98,13 @@ class AudioConfig:
 
     @property
     def n_bins(self) -> int:
-        return self.stft.n_bins
+        """Frequency bins in a frame, ``n_fft // 2 + 1``.
+
+        Worked out from *n_fft* and not through :attr:`stft`, because the
+        count does not depend on the window, and kudio's STFT refuses a
+        window it does not have, such as GTCRN's ``sqrt_hann``.
+        """
+        return self.n_fft // 2 + 1
 
     def __post_init__(self) -> None:
         if self.win_length is not None and self.win_length > self.n_fft:

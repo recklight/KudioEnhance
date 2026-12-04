@@ -3,6 +3,8 @@
 the way kudio frames the log-power path, and compression that inverts."""
 from __future__ import annotations
 
+import dataclasses
+
 import numpy as np
 import pytest
 
@@ -176,7 +178,10 @@ def test_the_config_decides_the_geometry_and_the_compression():
     assert ComplexSTFT.from_config(audio).pad_mode == "reflect"
     assert stft.window_name == "sqrt_hann"
     assert stft.n_bins == audio.n_bins
-    assert stft.n_frames(4000) == audio.stft.n_frames(4000)
+    # kudio's STFT has no sqrt_hann, and the frame count does not depend on
+    # the window, so the log-power path's frames are counted with Hann
+    hann = dataclasses.replace(audio, window="hann")
+    assert stft.n_frames(4000) == hann.stft.n_frames(4000)
 
 
 def test_the_window_is_not_a_weight():

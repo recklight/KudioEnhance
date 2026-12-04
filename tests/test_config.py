@@ -144,6 +144,12 @@ def test_n_bins_follows_n_fft():
     assert AudioConfig(n_fft=1024).n_bins == 513
 
 
+def test_n_bins_does_not_ask_kudio_for_the_window():
+    """kudio's STFT refuses sqrt_hann; GTCRN's config has 257 bins all the
+    same."""
+    assert AudioConfig(n_fft=512, window="sqrt_hann").n_bins == 257
+
+
 def test_win_length_follows_n_fft_unless_given():
     assert AudioConfig(n_fft=256).window_length == 256
     assert AudioConfig(n_fft=512, win_length=400).window_length == 400

@@ -89,9 +89,10 @@ def test_the_builder_defaults_to_what_the_registry_builds():
     assert list(default) == default_units("gtcrn")
 
 
-def test_the_registry_reads_the_bins_from_n_fft_not_from_kudio():
-    """kudio's STFT has no sqrt_hann, so ``cfg.audio.n_bins`` would fail
-    on GTCRN's own config."""
+def test_the_registry_builds_it_from_its_own_config():
+    """GTCRN's config asks for sqrt_hann, a window kudio's STFT refuses;
+    ``cfg.audio.n_bins`` comes from n_fft and does not ask kudio."""
+    assert _config().audio.n_bins == BINS
     model = build_model(_config())
     assert model.bands.filters.shape == (64, BINS - 65)
 
