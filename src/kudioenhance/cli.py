@@ -110,9 +110,10 @@ def _parser() -> argparse.ArgumentParser:
                            help="PESQ bandwidth; 'auto' picks by sample rate")
             p.add_argument("--full", action="store_true",
                            help="also score PESQ, CSIG/CBAK/COVL, STOI and SDR, "
-                                "what is installed of them (STOI and SDR need "
-                                "kudio[eval]; PESQ and the composite ratings "
-                                "kudio[pesq])")
+                                "what is installed of them (PESQ and the "
+                                "composite ratings need kudio[pesq]; STOI and "
+                                "SDR need kudio[eval] on kudio 4 and nothing "
+                                "more on kudio 5)")
             p.add_argument("--metrics",
                            help="comma-separated metrics in kudio's names, "
                                 "e.g. pesq,stoi,si_sdr; replaces the default "

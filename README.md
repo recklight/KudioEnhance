@@ -66,10 +66,12 @@ Training takes an NVIDIA GPU whenever torch can see one (`device: auto` in the
 GPUs are not used: torch can drive them through `mps`, but this package does
 not ask it to, and on a Mac training runs on the CPU.
 
-STOI and SDR are optional: `pip install "kudioenhance[eval]"`. **PESQ is a
-separate extra**, `pip install "kudio[pesq]"`, because it builds from source
-— a C compiler, and the MSVC Build Tools on Windows — so it is deliberately
-left out of `[eval]` and `[all]`, which would otherwise stop installing.
+STOI and SDR need nothing more on kudio 5, which computes them itself. On
+kudio 4 they need pystoi and mir_eval: `pip install "kudioenhance[eval]"`.
+**PESQ is a separate extra**, `pip install "kudio[pesq]"`, because it builds
+from source — a C compiler, and the MSVC Build Tools on Windows — so it is
+deliberately left out of `[eval]` and `[all]`, which would otherwise stop
+installing.
 
 PESQ comes on two scales. `evaluate` reports MOS-LQO by default; pass
 `--pesq-scale raw` for the narrowband P.862 score before the P.862.1 mapping.

@@ -42,7 +42,7 @@ pip install kudioenhance
 
 PyPI 上的 Windows 與 macOS wheel 不含 CUDA，所以體積很小。只要 torch 偵測得到 NVIDIA GPU，訓練就會使用它（`train` 區段的 `device: auto`），因此同一份設定在兩種機器上都能用。Apple 的 GPU 不會被使用：torch 可以透過 `mps` 使用它，但本套件不會要求這麼做，在 Mac 上訓練會跑在 CPU。
 
-STOI 與 SDR 是選用的：`pip install "kudioenhance[eval]"`。**PESQ 是另一個獨立的 extra**，`pip install "kudio[pesq]"`，因為它要從原始碼編譯——需要 C 編譯器，在 Windows 上是 MSVC Build Tools——所以刻意不放進 `[eval]` 和 `[all]`，否則它們會裝不起來。
+STOI 與 SDR 在 kudio 5 上不必另外安裝，kudio 5 自己算；kudio 4 要靠 pystoi 和 mir_eval：`pip install "kudioenhance[eval]"`。**PESQ 是另一個獨立的 extra**，`pip install "kudio[pesq]"`，因為它要從原始碼編譯——需要 C 編譯器，在 Windows 上是 MSVC Build Tools——所以刻意不放進 `[eval]` 和 `[all]`，否則它們會裝不起來。
 
 PESQ 有兩種尺度。`evaluate` 預設回報 MOS-LQO；加上 `--pesq-scale raw` 則是經過 P.862.1 映射之前的窄頻 P.862 分數。它們是不同的尺度，不是四捨五入的差別：raw 2.03 大約等於 MOS-LQO 1.66。論文兩種都有人用，拿自己的數字去比之前，先確認對方用的是哪一種。
 

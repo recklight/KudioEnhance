@@ -55,7 +55,9 @@ __all__ = ["score_pair", "evaluate_pairs", "write_report", "score_split",
 
 #: metrics computed from numpy alone, always available
 BASE_METRICS = ("snr", "si_sdr", "seg_snr")
-#: metrics needing kudio[eval]
+#: what :func:`kudio.eval_metrics` adds, None where it cannot score one here:
+#: PESQ needs kudio[pesq]; STOI and SDR need kudio[eval] on kudio 4 and
+#: nothing more from kudio 5 on
 OPTIONAL_METRICS = ("pesq", "stoi", "sdr")
 
 #: VCTK's file names start with the speaker, ``p232_001.wav``, and so do the
@@ -78,13 +80,33 @@ _DNSMOS = ("dnsmos", "dnsmos_p808")
 #: kudio that installs it
 _NEEDS = {"pesq": ("pesq", "pesq"), "csig": ("pesq", "pesq"),
           "cbak": ("pesq", "pesq"), "covl": ("pesq", "pesq"),
-          "stoi": ("pystoi", "eval"), "estoi": ("pystoi", "eval"),
-          "sdr": ("mir_eval", "eval"), "dnsmos": ("onnxruntime", "dnsmos"),
+          "dnsmos": ("onnxruntime", "dnsmos"),
           "dnsmos_p808": ("onnxruntime", "dnsmos")}
+
+#: the same on kudio 4, which runs pystoi and mir_eval for these three.
+#: kudio 5 computes them itself, and its [eval] installs nothing.
+_NEEDS_ON_KUDIO_4 = {"stoi": ("pystoi", "eval"), "estoi": ("pystoi", "eval"),
+                     "sdr": ("mir_eval", "eval")}
 
 #: the report has called segmental SNR seg_snr since 1.0; kudio calls it segsnr
 _REPORT_NAME = {"segsnr": "seg_snr"}
 _KUDIO_NAME = {v: k for k, v in _REPORT_NAME.items()}
+
+
+def _needs(metric: str) -> Optional[Tuple[str, str]]:
+    """The module *metric* needs beyond kudio and numpy, and the extra of
+    kudio that installs it; None when it needs nothing more.
+
+    Which kudio is installed is read from its version. kudio does have a
+    public :func:`kudio.check_metrics_install`, but on kudio 4 it logs its
+    own warning for each package that is missing, on top of the one
+    :func:`resolve_metrics` gives.
+    """
+    if metric in _NEEDS:
+        return _NEEDS[metric]
+    if int(re.match(r"\d+", kudio.__version__).group()) < 5:
+        return _NEEDS_ON_KUDIO_4.get(metric)
+    return None
 
 
 def _align(*signals: np.ndarray) -> Tuple[np.ndarray, ...]:
@@ -243,8 +265,11 @@ def resolve_metrics(metrics: Optional[Sequence[str]] = None, *,
 
     ``--full`` has always scored what is installed, so a metric of
     :data:`FULL_METRICS` whose package is missing is left out, with a warning
-    that says what to install. A metric named in *metrics*, or DNSMOS, is not
-    left out that way: the table would lack a column that was asked for.
+    that says what to install. PESQ and the three composite ratings need
+    ``kudio[pesq]``. STOI and SDR need ``kudio[eval]`` only on kudio 4, which
+    runs pystoi and mir_eval for them; kudio 5 computes them itself, so there
+    they are always in the table. A metric named in *metrics*, or DNSMOS, is
+    not left out that way: the table would lack a column that was asked for.
 
     :raises kudio.DependencyError: for a metric named in *metrics*, or
         DNSMOS, whose package is not installed.
@@ -258,16 +283,17 @@ def resolve_metrics(metrics: Optional[Sequence[str]] = None, *,
         names = list(FULL_METRICS if full else _PLAIN)
     if dnsmos:
         names += [m for m in _DNSMOS if m not in names]
-    missing = [m for m in names
-               if m in _NEEDS and importlib.util.find_spec(_NEEDS[m][0]) is None]
+    needs = {m: _needs(m) for m in names}
+    missing = [m for m in names if needs[m] is not None
+               and importlib.util.find_spec(needs[m][0]) is None]
     asked = [m for m in missing if metrics is not None or m in _DNSMOS]
     if asked:
-        module, extra = _NEEDS[asked[0]]
+        module, extra = needs[asked[0]]
         raise kudio.DependencyError(module, extra=extra)
     if missing:
         by_module: Dict[Tuple[str, str], List[str]] = {}
         for m in missing:
-            by_module.setdefault(_NEEDS[m], []).append(m)
+            by_module.setdefault(needs[m], []).append(m)
         for (module, extra), left in by_module.items():
             log.warning("%s left out of the table: %s is not installed "
                         "(pip install \"kudio[%s]\")", ", ".join(left), module, extra)

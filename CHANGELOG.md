@@ -30,6 +30,11 @@ before 1.0 is under *Before 1.0* at the end.
   runs at 16 kHz and checks the target too. At 8 kHz mu-law's noise fills
   the spectrum above the 3.4 kHz edge, and kudio 4.2.0 and later do not
   call such a mixture band-limited.
+- `evaluate --full` on kudio 5 has STOI and SDR in the table. It looked for
+  pystoi and mir_eval, which kudio 5 no longer uses, so where they were not
+  installed it left both out and asked for `kudio[eval]`, which installs
+  nothing there. On kudio 4 they are still needed, and the warning still
+  says so.
 
 ## [2.0.0] - 2026-11-16
 

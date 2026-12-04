@@ -78,7 +78,7 @@ TEST_SPEAKERS = ("p232", "p257")
 
 SPLITS = ("train", "val", "test")
 
-#: librosa's name for the resampler, through :func:`kudio.resample`. The
+#: the resampler, by the name :func:`kudio.resample` takes it. The
 #: soxr "HQ" preset, also what ``kudio.file_load(path, sr=...)`` uses, so a
 #: file prepared here and one resampled as kudio reads it go through the same
 #: filter.

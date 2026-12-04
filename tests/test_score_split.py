@@ -222,23 +222,56 @@ def test_clean_files_at_another_rate_are_resampled_as_they_are_read(tmp_path):
     assert "resample" not in kudio.parse_signature(line)
 
 
-def test_full_leaves_out_what_is_not_installed(monkeypatch, caplog):
+#: what resolve_metrics may look for, beside kudio
+_BACKENDS = ("pesq", "pystoi", "mir_eval", "onnxruntime")
+
+
+def _installed(monkeypatch, *, kudio_version, missing=()):
+    """Stand in *kudio_version*, with every package of :data:`_BACKENDS`
+    installed except those in *missing*, whatever this machine has."""
     import importlib.util
 
     find_spec = importlib.util.find_spec
+    monkeypatch.setattr(kudio, "__version__", kudio_version)
     monkeypatch.setattr(importlib.util, "find_spec",
-                        lambda name, *a: None if name == "pesq"
-                        else find_spec(name, *a))
+                        lambda name, *a: (None if name in missing else object())
+                        if name in _BACKENDS else find_spec(name, *a))
+
+
+@pytest.mark.parametrize("version", ["5.0.0", "5.0.1"])
+def test_full_leaves_out_what_is_not_installed(monkeypatch, caplog, version):
+    _installed(monkeypatch, kudio_version=version,
+               missing=("pesq", "pystoi", "mir_eval"))
     with caplog.at_level(logging.WARNING, logger="kudioenhance.evaluate"):
         names = resolve_metrics(full=True)
     pesq_based = ("pesq", "csig", "cbak", "covl")
     assert names == [m for m in FULL_METRICS if m not in pesq_based]
     assert 'pesq, csig, cbak, covl left out' in caplog.text
     assert 'kudio[pesq]' in caplog.text
+    # kudio 5 computes STOI and SDR itself
+    assert "stoi" not in caplog.text and "kudio[eval]" not in caplog.text
+    assert resolve_metrics(["stoi", "estoi", "sdr"]) == ["stoi", "estoi", "sdr"]
 
     # asked for by name, a metric is never dropped
     with pytest.raises(kudio.DependencyError, match="pesq"):
         resolve_metrics(["pesq", "stoi"])
+
+
+def test_on_kudio_4_stoi_and_sdr_need_kudio_eval(monkeypatch, caplog):
+    _installed(monkeypatch, kudio_version="4.0.0", missing=("pystoi", "mir_eval"))
+    with caplog.at_level(logging.WARNING, logger="kudioenhance.evaluate"):
+        names = resolve_metrics(full=True)
+    assert names == [m for m in FULL_METRICS if m not in ("stoi", "sdr")]
+    assert ('stoi left out of the table: pystoi is not installed '
+            '(pip install "kudio[eval]")') in caplog.text
+    assert ('sdr left out of the table: mir_eval is not installed '
+            '(pip install "kudio[eval]")') in caplog.text
+    with pytest.raises(kudio.DependencyError, match="pystoi"):
+        resolve_metrics(["si_sdr", "estoi"])
+
+    # with them installed, kudio 4 scores the whole set
+    _installed(monkeypatch, kudio_version="4.3.0")
+    assert resolve_metrics(full=True) == list(FULL_METRICS)
 
 
 def test_dnsmos_without_onnxruntime_is_refused(monkeypatch):
